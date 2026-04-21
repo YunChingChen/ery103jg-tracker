@@ -1,0 +1,378 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ERY103JG — Subject 41106 Tracker</title>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#1a2744;--steel:#2c5f8a;
+  --ct:#c8dff5;--ct-dk:#1a5276;
+  --tft:#f5d0e0;--tft-dk:#7b1a3f;
+  --pk:#fef3cd;--pk-dk:#7b5800;
+  --done:#c6efce;--done-dk:#1a5c1a;
+  --gold:#f0c040;--skip:#e8e8e8;
+  --bg:#f4f6f9;--white:#fff;
+  --text:#1a2744;--muted:#6b7a99;--border:#d0d8e8;
+  --shadow:0 2px 12px rgba(26,39,68,.10);
+}
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:'IBM Plex Sans',sans-serif;background:var(--bg);color:var(--text);min-height:100vh}
+
+.site-header{background:var(--navy);color:#fff;padding:16px 28px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100;box-shadow:0 2px 16px rgba(0,0,0,.25)}
+.site-header h1{font-family:'IBM Plex Mono',monospace;font-size:14px;font-weight:600;letter-spacing:.04em}
+.site-header .sub{font-size:11px;color:#90a8c8;margin-top:2px}
+.header-right{display:flex;gap:10px;align-items:center}
+.today-badge{font-family:'IBM Plex Mono',monospace;font-size:11px;background:rgba(255,255,255,.1);color:#90a8c8;padding:5px 10px;border-radius:4px}
+.save-badge{font-family:'IBM Plex Mono',monospace;font-size:11px;padding:5px 10px;border-radius:4px;background:rgba(198,239,206,.15);color:#90e890;transition:all .3s}
+.save-badge.saving{color:var(--gold)}
+
+.tabs{display:flex;background:#e8edf5;border-bottom:2px solid var(--border);padding:0 28px}
+.tab-btn{font-size:13px;font-weight:500;padding:11px 20px;border:none;background:none;cursor:pointer;color:var(--muted);border-bottom:3px solid transparent;margin-bottom:-2px;transition:all .15s}
+.tab-btn.active{color:var(--navy);border-bottom-color:var(--steel);background:#fff}
+.tab-btn:hover:not(.active){color:var(--navy);background:#dde3f0}
+
+.tab-content{display:none;padding:24px 28px}
+.tab-content.active{display:block}
+
+.info-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin-bottom:20px}
+.info-card{background:#fff;border:1px solid var(--border);border-radius:6px;padding:12px 16px;box-shadow:var(--shadow)}
+.info-card .label{font-size:10px;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;margin-bottom:3px}
+.info-card .value{font-family:'IBM Plex Mono',monospace;font-size:13px;font-weight:600;color:var(--navy)}
+.info-card.hl{border-left:4px solid var(--gold)}
+
+.legend{display:flex;gap:14px;flex-wrap:wrap;margin-bottom:18px;font-size:12px}
+.legend-item{display:flex;align-items:center;gap:5px}
+.legend-dot{width:13px;height:13px;border-radius:2px;flex-shrink:0}
+
+.table-wrap{background:#fff;border-radius:8px;border:1px solid var(--border);box-shadow:var(--shadow);overflow:hidden}
+table{width:100%;border-collapse:collapse;font-size:13px}
+thead th{background:var(--navy);color:#fff;font-family:'IBM Plex Mono',monospace;font-size:11px;font-weight:500;padding:9px 11px;text-align:center;border-right:1px solid rgba(255,255,255,.12);white-space:nowrap}
+thead th:last-child{border-right:none}
+tbody tr{border-bottom:1px solid var(--border)}
+tbody td{padding:8px 11px;text-align:center;font-family:'IBM Plex Mono',monospace;font-size:12px;vertical-align:middle}
+tbody td.notes{font-family:'IBM Plex Sans',sans-serif;font-size:12px;text-align:left;color:var(--muted)}
+tbody td input[type="date"]{font-family:'IBM Plex Mono',monospace;font-size:12px;border:1px solid var(--border);border-radius:3px;padding:4px 6px;width:130px;background:#f8fafc;color:var(--navy)}
+tbody td input[type="date"].filled{background:var(--done);border-color:#a0d8a0;color:var(--done-dk);font-weight:600}
+tbody td input[type="text"]{font-family:'IBM Plex Sans',sans-serif;font-size:12px;border:1px solid var(--border);border-radius:3px;padding:4px 6px;width:100%;background:#f8fafc;color:var(--muted)}
+.tr-skip td{background:var(--skip);color:#999;font-style:italic;font-family:'IBM Plex Sans',sans-serif;font-size:12px;text-align:center}
+.tr-current td{background:#fffbe6!important}
+.tr-current{outline:3px solid var(--gold);outline-offset:-2px}
+.badge-pill{display:inline-block;border-radius:3px;font-size:11px;font-weight:600;padding:2px 7px;font-family:'IBM Plex Mono',monospace}
+.pill-ct{background:var(--ct);color:var(--ct-dk)}
+.pill-tft{background:var(--tft);color:var(--tft-dk)}
+.pill-pk{background:var(--pk);color:var(--pk-dk)}
+.pill-next{background:var(--gold);color:var(--navy)}
+.window-txt{font-size:10px;color:var(--ct-dk);display:block;margin-top:1px}
+
+.export-bar{display:flex;gap:10px;margin-bottom:16px}
+.btn{font-family:'IBM Plex Mono',monospace;font-size:12px;font-weight:600;padding:7px 16px;border-radius:4px;border:none;cursor:pointer;transition:opacity .15s}
+.btn:hover{opacity:.82}
+.btn-primary{background:var(--navy);color:#fff}
+.btn-secondary{background:#e8edf5;color:var(--navy)}
+</style>
+</head>
+<body>
+
+<header class="site-header">
+  <div>
+    <h1>ERY103JG — Study Activity Tracker</h1>
+    <div class="sub">Subject 41106 &nbsp;|&nbsp; NTUH &nbsp;|&nbsp; CRN: Yun-Ching Chen</div>
+  </div>
+  <div class="header-right">
+    <span class="save-badge" id="saveBadge">● 自動儲存</span>
+    <span class="today-badge" id="todayBadge"></span>
+  </div>
+</header>
+
+<div class="tabs">
+  <button class="tab-btn active" onclick="switchTab('drug',this)">💉 Drug Administration</button>
+  <button class="tab-btn" onclick="switchTab('ct',this)">🖥 CT Scan</button>
+  <button class="tab-btn" onclick="switchTab('tft',this)">🧪 TFT &amp; PK/ADA</button>
+</div>
+
+<!-- Drug -->
+<div class="tab-content active" id="tab-drug">
+  <div class="export-bar">
+    <button class="btn btn-primary" onclick="exportJSON()">⬇ 匯出備份 (.json)</button>
+    <button class="btn btn-secondary" onclick="document.getElementById('importFile').click()">⬆ 匯入備份</button>
+    <input type="file" id="importFile" accept=".json" style="display:none" onchange="importJSON(event)">
+  </div>
+  <div class="info-grid">
+    <div class="info-card"><div class="label">Protocol</div><div class="value">ERY103JG</div></div>
+    <div class="info-card hl"><div class="label">C1D1 (Anchor)</div><div class="value">2024-01-09</div></div>
+    <div class="info-card"><div class="label">Dosing</div><div class="value">Q1W — D1 / D8 / D15</div></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--done)"></div>Actual date recorded</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Current visit (C39D8)</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--skip)"></div>C1–C38 completed</div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>Week</th><th>Cycle</th><th>Day</th><th>Scheduled Date</th><th>Actual Date</th><th>Notes</th></tr></thead>
+    <tbody id="drugTbody"></tbody>
+  </table></div>
+</div>
+
+<!-- CT -->
+<div class="tab-content" id="tab-ct">
+  <div class="info-grid">
+    <div class="info-card"><div class="label">Schedule</div><div class="value">Every 12 weeks</div></div>
+    <div class="info-card hl"><div class="label">Fixed weeks</div><div class="value">W1, W13, W25 … W121, W133</div></div>
+    <div class="info-card"><div class="label">Window</div><div class="value">± 7 days</div></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--ct)"></div>CT Scan week</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--done)"></div>Completed</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Next upcoming</div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>CT #</th><th>Week (abs)</th><th>Scheduled Date</th><th>Window (± 7 days)</th><th>Actual Date</th><th>Notes</th></tr></thead>
+    <tbody id="ctTbody"></tbody>
+  </table></div>
+</div>
+
+<!-- TFT -->
+<div class="tab-content" id="tab-tft">
+  <div class="info-grid">
+    <div class="info-card"><div class="label">Thyroid Function Test</div><div class="value">D1 of C5, C9 … every 4 cycles</div></div>
+    <div class="info-card hl"><div class="label">PK / ADA</div><div class="value">D1 of C41, C45 … (from C41)</div></div>
+    <div class="info-card"><div class="label">Note</div><div class="value">Independent of CT schedule</div></div>
+  </div>
+  <div class="legend">
+    <div class="legend-item"><div class="legend-dot" style="background:var(--tft)"></div>TFT</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--pk)"></div>PK/ADA</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--done)"></div>Completed</div>
+    <div class="legend-item"><div class="legend-dot" style="background:var(--gold)"></div>Next upcoming</div>
+  </div>
+  <div class="table-wrap"><table>
+    <thead><tr><th>TFT #</th><th>Cycle</th><th>Day</th><th>Week</th><th>Scheduled Date</th><th>TFT Actual</th><th>PK/ADA</th><th>PK/ADA Actual</th><th>Notes</th></tr></thead>
+    <tbody id="tftTbody"></tbody>
+  </table></div>
+</div>
+
+<script>
+// ── Constants ─────────────────────────────────────────────────────────────────
+const C1D1    = new Date('2024-01-09');
+const WPC     = 3;
+const MS_WEEK = 7*24*3600*1000;
+const STORE_KEY = 'ery103jg_41106';
+
+let db = {};
+let saveTimer = null;
+
+// ── Helpers ───────────────────────────────────────────────────────────────────
+const addW   = (d,w) => new Date(d.getTime()+w*MS_WEEK);
+const fmt    = d => d instanceof Date ? d.toISOString().slice(0,10) : '';
+const absW   = (c,d) => (c-1)*WPC+1+Math.floor((d-1)/7);
+const schedD = (c,d) => addW(C1D1, absW(c,d)-1);
+const isTFT  = c => c>=5  && (c-5) %4===0;
+const isPK   = c => c>=41 && (c-41)%4===0;
+
+// ── Storage ───────────────────────────────────────────────────────────────────
+function load() {
+  try { db = JSON.parse(localStorage.getItem(STORE_KEY)||'{}'); } catch{ db={}; }
+}
+function save() {
+  localStorage.setItem(STORE_KEY, JSON.stringify(db));
+  flash();
+}
+function scheduleSave() {
+  clearTimeout(saveTimer);
+  const el = document.getElementById('saveBadge');
+  el.textContent = '⟳ 儲存中…'; el.className = 'save-badge saving';
+  saveTimer = setTimeout(save, 800);
+}
+function flash() {
+  const el = document.getElementById('saveBadge');
+  el.textContent = '✓ 已儲存'; el.className = 'save-badge';
+  setTimeout(()=>{ el.textContent='● 自動儲存'; }, 1800);
+}
+
+// ── Export / Import ───────────────────────────────────────────────────────────
+function exportJSON() {
+  const blob = new Blob([JSON.stringify(db,null,2)], {type:'application/json'});
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'ERY103JG_41106_backup_' + fmt(new Date()) + '.json';
+  a.click();
+}
+function importJSON(e) {
+  const file = e.target.files[0]; if(!file) return;
+  const reader = new FileReader();
+  reader.onload = ev => {
+    try {
+      db = JSON.parse(ev.target.result);
+      save();
+      rebuildAll();
+      alert('✓ 匯入成功！');
+    } catch { alert('匯入失敗：JSON 格式錯誤'); }
+  };
+  reader.readAsText(file);
+}
+
+// ── Input factory ─────────────────────────────────────────────────────────────
+function makeDate(key, def='') {
+  const inp = document.createElement('input');
+  inp.type = 'date';
+  inp.value = db[key] ?? def;
+  if(inp.value) inp.classList.add('filled');
+  inp.dataset.key = key;
+  inp.addEventListener('change', () => {
+    db[key] = inp.value;
+    inp.classList.toggle('filled', !!inp.value);
+    scheduleSave();
+  });
+  return inp;
+}
+function makeText(key, ph='', def='') {
+  const inp = document.createElement('input');
+  inp.type = 'text'; inp.placeholder = ph;
+  inp.value = db[key] ?? def;
+  inp.dataset.key = key;
+  inp.addEventListener('change', () => { db[key]=inp.value; scheduleSave(); });
+  return inp;
+}
+function cell(tr, txt, opts={}) {
+  const td = tr.insertCell();
+  if(txt !== undefined) td.textContent = txt;
+  if(opts.bold)  td.style.fontWeight = '700';
+  if(opts.color) td.style.color = opts.color;
+  if(opts.cls)   td.className = opts.cls;
+  return td;
+}
+function pill(text, cls) {
+  const s = document.createElement('span');
+  s.className = 'badge-pill '+cls; s.textContent = text; return s;
+}
+
+// ── Tab switch ────────────────────────────────────────────────────────────────
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));
+  document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  btn.classList.add('active');
+}
+
+// ── Build Drug ────────────────────────────────────────────────────────────────
+function buildDrug() {
+  const tbody = document.getElementById('drugTbody');
+  tbody.innerHTML = '';
+
+  // C1D1
+  const r0 = addDrugRow(tbody,1,1);
+  r0.style.background='#f0f8f0';
+
+  // Skip
+  const rS = tbody.insertRow(); rS.className='tr-skip';
+  const tS = rS.insertCell(); tS.colSpan=6;
+  tS.textContent='… C2–C38 completed (W4–W114) …';
+
+  // C39+
+  for(let cyc=39;cyc<=51;cyc++)
+    for(const day of [1,8,15]) {
+      const tr = addDrugRow(tbody,cyc,day);
+      if(!(cyc===39&&day===8)) tr.style.background=cyc%2===0?'#fafbfd':'#fff';
+    }
+}
+function addDrugRow(tbody,cyc,day) {
+  const aw=absW(cyc,day), sd=schedD(cyc,day);
+  const key=`drug_C${cyc}_D${day}`;
+  const isCur=(cyc===39&&day===8);
+  const tr=tbody.insertRow();
+  if(isCur) tr.classList.add('tr-current');
+
+  cell(tr,'W'+aw,{bold:true,color:'var(--navy)'});
+  cell(tr,'C'+cyc); cell(tr,'D'+day); cell(tr,fmt(sd));
+
+  const tdA=tr.insertCell();
+  const def=(cyc===1&&day===1)?'2024-01-09':(isCur?'2026-04-15':'');
+  tdA.appendChild(makeDate(key,def));
+
+  const tdN=tr.insertCell(); tdN.className='notes';
+  const defNote=(cyc===1&&day===1)?'Enrolment / First dose':isCur?'Most recent dose':'';
+  tdN.appendChild(makeText(key+'_note','Notes…',defNote));
+  return tr;
+}
+
+// ── Build CT ──────────────────────────────────────────────────────────────────
+function buildCT() {
+  const tbody=document.getElementById('ctTbody');
+  tbody.innerHTML='';
+  let n=1;
+  for(let i=0;i<30;i++){
+    const aw=1+12*i, cyc=Math.floor((aw-1)/WPC)+1;
+    if(cyc<10){n++;continue;}
+    const sd=addW(C1D1,aw-1);
+    const lo=new Date(sd); lo.setDate(lo.getDate()-7);
+    const hi=new Date(sd); hi.setDate(hi.getDate()+7);
+    const isDone=(n===11), isNext=(n===12);
+    const key='ct_'+n;
+    const tr=tbody.insertRow();
+    tr.style.background=isDone?'#edfaed':isNext?'#fffbe6':i%2===0?'#f5f8fc':'#fff';
+
+    const tdN=tr.insertCell();
+    tdN.appendChild(pill('CT-'+n, isNext?'pill-next':'pill-ct'));
+
+    cell(tr,'W'+aw,{bold:isNext});
+    cell(tr,fmt(sd));
+
+    const tdW=tr.insertCell();
+    tdW.innerHTML=`<span class="window-txt">${fmt(lo)} ~ ${fmt(hi)}</span>`;
+
+    const tdA=tr.insertCell();
+    tdA.appendChild(makeDate(key, isDone?'2026-04-21':''));
+
+    const tdNote=tr.insertCell(); tdNote.className='notes';
+    const defN=isDone?'Actual: 2026-04-21 ✓ within window':isNext?'⬅ Next CT Scan':'';
+    tdNote.appendChild(makeText(key+'_note','Notes…',defN));
+
+    n++; if(cyc>62) break;
+  }
+}
+
+// ── Build TFT ─────────────────────────────────────────────────────────────────
+function buildTFT() {
+  const tbody=document.getElementById('tftTbody');
+  tbody.innerHTML='';
+  let n=1;
+  for(let cyc=5;cyc<=65;cyc+=4){
+    const aw=absW(cyc,1), sd=schedD(cyc,1);
+    const doPK=isPK(cyc), isNext=(cyc===41);
+    const isPast=sd<new Date()&&cyc<39;
+    const key='tft_C'+cyc;
+    const tr=tbody.insertRow();
+    tr.style.background=isNext?'#fffbe6':doPK?'#fffef0':isPast?'#f5f5f5':n%2===0?'#fdf5f8':'#fff';
+
+    const tdN=tr.insertCell();
+    tdN.appendChild(pill('TFT-'+n, isNext?'pill-next':'pill-tft'));
+
+    cell(tr,'C'+cyc,{bold:isNext,color:isNext?'var(--navy)':''});
+    cell(tr,'D1'); cell(tr,'W'+aw); cell(tr,fmt(sd));
+
+    const tdTA=tr.insertCell(); tdTA.appendChild(makeDate(key+'_tft'));
+
+    const tdPK=tr.insertCell();
+    if(doPK) tdPK.appendChild(pill('PK/ADA-'+Math.floor((cyc-41)/4+1),'pill-pk'));
+    else { tdPK.textContent='—'; tdPK.style.color='#ccc'; }
+
+    const tdPA=tr.insertCell();
+    if(doPK) tdPA.appendChild(makeDate(key+'_pk'));
+    else { tdPA.textContent='—'; tdPA.style.color='#ccc'; }
+
+    const tdNote=tr.insertCell(); tdNote.className='notes';
+    const defN=isNext?'⬅ Next TFT'+(doPK?' + PK/ADA':''):'';
+    tdNote.appendChild(makeText(key+'_note','Notes…',defN));
+    n++;
+  }
+}
+
+function rebuildAll(){ buildDrug(); buildCT(); buildTFT(); }
+
+// ── Init ──────────────────────────────────────────────────────────────────────
+document.getElementById('todayBadge').textContent = fmt(new Date());
+load(); rebuildAll();
+</script>
+</body>
+</html>
